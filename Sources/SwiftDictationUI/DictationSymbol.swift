@@ -7,6 +7,14 @@ public struct DictationSymbol: View {
     let scale: CGFloat
     @ScaledMetric(relativeTo: .body) private var size = 20
 
+    #if os(iOS)
+    /// The microphone's stand hangs a little below its frame's center, which
+    /// shows beside round controls. Lifting it centers it.
+    private let microphoneLift: CGFloat = 0.45
+    #else
+    private let microphoneLift: CGFloat = 0
+    #endif
+
     /// - Parameter scale: Scales the microphone glyph. Animate this, rather
     ///   than its font, to resize it with surrounding layout, such as a
     ///   composer growing with the keyboard.
@@ -34,6 +42,7 @@ public struct DictationSymbol: View {
                     }
                 }
                 .font(.body.weight(.medium))
+                .offset(y: -microphoneLift)
                 .scaleEffect(scale)
             case .retry:
                 Image(systemName: "arrow.clockwise")
