@@ -19,8 +19,18 @@ public final class DictationMicrophone {
     @ObservationIgnored public var willRecord: (@MainActor () -> Void)?
 
     #if os(iOS)
-    /// The audio session's options while recording with the built-in microphone.
-    @ObservationIgnored public var sessionOptions: AVAudioSession.CategoryOptions = [.duckOthers, .allowBluetoothA2DP, .defaultToSpeaker]
+    /// By default, each recording ducks other audio and keeps the current output.
+    /// Setting this property replaces the route-dependent defaults.
+    public var sessionOptions: AVAudioSession.CategoryOptions {
+        get {
+            sessionOptionsOverride ?? Self.defaultSessionOptions(
+                for: AVAudioSession.sharedInstance().currentRoute.outputs.first?.portType
+            )
+        }
+        set { sessionOptionsOverride = newValue }
+    }
+
+    @ObservationIgnored private var sessionOptionsOverride: AVAudioSession.CategoryOptions?
     @ObservationIgnored private var interruptionObserver: (any NSObjectProtocol)?
     /// Whether the built-in microphone set up the audio session, and so
     /// restores it; a custom input's session is its own.
@@ -82,6 +92,15 @@ public final class DictationMicrophone {
     }
 
     #if os(iOS)
+    static func defaultSessionOptions(for output: AVAudioSession.Port?) -> AVAudioSession.CategoryOptions {
+        var options: AVAudioSession.CategoryOptions = [.duckOthers, .allowBluetoothA2DP]
+        // Only prefer the speaker over the receiver for on-device playback.
+        if output == .builtInSpeaker || output == .builtInReceiver {
+            options.insert(.defaultToSpeaker)
+        }
+        return options
+    }
+
     /// A call, Siri or another app's recording pauses the recording; it picks
     /// up where it was once the system says it can.
     private func observeInterruptions() {
